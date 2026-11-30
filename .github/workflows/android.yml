@@ -27,11 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Inject Groq settings (from secret)
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      - name: Inject AI proxy config (no key in the app)
         run: |
-          node -e "const fs=require('fs');const cfg={groqKey:process.env.GROQ_API_KEY||'',endpoint:'https://api.groq.com/openai/v1/chat/completions',model:'llama-3.3-70b-versatile'};fs.writeFileSync('public/config.js','window.__WRQ_CONFIG__='+JSON.stringify(cfg)+';');console.log('config.js written, key present:', !!cfg.groqKey);"
+          node -e "const fs=require('fs');const cfg={proxy:true,endpoint:'https://warakati.pages.dev/api/generate',model:'openai/gpt-oss-120b'};fs.writeFileSync('public/config.js','window.__WRQ_CONFIG__='+JSON.stringify(cfg)+';');console.log('config.js written (proxy mode)');"
 
       - name: Build web app
         run: npm run build

@@ -8,7 +8,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') {
-      return json({ ok: true, model: env.GROQ_MODEL || 'llama-3.3-70b-versatile' }, 200);
+      return json({ ok: true, model: env.GROQ_MODEL || 'openai/gpt-oss-120b' }, 200);
     }
 
     if (url.pathname === '/api/generate') {
@@ -41,7 +41,7 @@ export default {
           Authorization: `Bearer ${env.GROQ_API_KEY}`,
         },
         body: JSON.stringify({
-          model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+          model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
           messages,
           temperature: typeof body.temperature === 'number' ? body.temperature : 0.6,
           max_tokens: 900,

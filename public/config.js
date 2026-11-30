@@ -1,2 +1,2 @@
-/* proxy mode: المفتاح على السيرفر */
-window.__WRQ_CONFIG__ = { proxy: true, model: 'llama-3.3-70b-versatile' };
+/* وضع البروكسي: المفتاح على Cloudflare، مفيش أي مفتاح في الكود أو الـAPK. */
+window.__WRQ_CONFIG__ = { proxy: true, endpoint: 'https://warakati.pages.dev/api/generate', model: 'openai/gpt-oss-120b' };

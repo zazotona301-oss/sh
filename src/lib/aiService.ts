@@ -10,7 +10,7 @@ export interface AiSettings {
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   endpoint: 'https://api.groq.com/openai/v1/chat/completions',
   apiKey: '',
-  model: 'llama-3.3-70b-versatile',
+  model: 'openai/gpt-oss-120b',
 };
 
 /**
