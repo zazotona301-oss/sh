@@ -15,7 +15,8 @@ npm run dev
 
 - التطبيق بيفتح ويشتغل **أوفلاين** بالكامل (كل الملفات جوه الـAPK).
 - الإنترنت مطلوب بس لمود الذكاء الاصطناعي ولخطوط جوجل.
-- الذكاء الاصطناعي متظبط على **Groq** (`llama-3.3-70b-versatile`) افتراضيًا، والمفتاح بيتحقن وقت البناء من GitHub secret اسمه `GROQ_API_KEY` في `public/config.js` (مش متخزن في الكود).
+- الذكاء الاصطناعي بيشتغل عبر بروكسي على **Cloudflare Pages** (`/api/generate`)، والمفتاح محفوظ كمتغير مشفّر في إعدادات المشروع على Cloudflare باسم `GROQ_API_KEY` — مش في الكود ولا في الـAPK.
+- الموقع المباشر: https://warakati.pages.dev
 
 ### بناء الـAPK
 
@@ -33,13 +34,10 @@ cd android && gradle :app:assembleDebug
 
 ### المفتاح
 
-```
-Settings → Secrets and variables → Actions → New repository secret
-Name: GROQ_API_KEY
-```
+المفتاح بيتحط في Cloudflare: المشروع `warakati` → Settings → Variables and secrets → `GROQ_API_KEY` (مشفّر)، وبعدها إعادة نشر.
 
 بدون المفتاح التطبيق يشتغل عادي في الوضع الفوري (instant) بس.
 
 ### ملاحظة أمنية
 
-المفتاح المحقون جوه الـAPK ممكن يتستخرج من أي حد ينزّل الـAPK. لو هتوزع التطبيق على ناس كتير، الأحسن تحويل نداء الذكاء الاصطناعي لـ backend (Cloudflare Worker) يحتفظ بالمفتاح عنده.
+الواجهة والـAPK بيتكلموا مع البروكسي على Cloudflare، فالمفتاح عمره ما بيوصل للجهاز.
