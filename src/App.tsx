@@ -2,7 +2,7 @@ import { Bot, Loader2, Moon, Settings, Sun, Wand2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DocKind, GeneratedDoc, ThemeId } from '@/types';
 import { generateInstantDoc } from '@/lib/programmaticGenerators';
-import { AiSettings, DEFAULT_AI_SETTINGS, generateWithAi } from '@/lib/aiService';
+import { AiSettings, defaultAiSettings, generateWithAi } from '@/lib/aiService';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import ModePanel, { GenMode } from '@/components/ModePanel';
 import InputPanel from '@/components/InputPanel';
@@ -15,7 +15,7 @@ import SettingsDialog from '@/components/SettingsDialog';
 export default function App() {
   const [dark, setDark] = useLocalStorage<boolean>('wrq-dark', false);
   const [saved, setSaved] = useLocalStorage<GeneratedDoc[]>('wrq-saved', []);
-  const [ai, setAi] = useLocalStorage<AiSettings>('wrq-ai', DEFAULT_AI_SETTINGS);
+  const [ai, setAi] = useLocalStorage<AiSettings>('wrq-ai', defaultAiSettings());
 
   const [kind, setKind] = useState<DocKind>('plan');
   const [mode, setMode] = useState<GenMode>('instant');

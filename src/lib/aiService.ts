@@ -8,10 +8,29 @@ export interface AiSettings {
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
-  endpoint: 'https://api.openai.com/v1/chat/completions',
+  endpoint: 'https://api.groq.com/openai/v1/chat/completions',
   apiKey: '',
-  model: 'gpt-4o-mini',
+  model: 'llama-3.3-70b-versatile',
 };
+
+/**
+ * إعدادات وقت التشغيل: تطبيق الأندرويد بيحقن المفتاح في public/config.js
+ * وقت البناء من GitHub secret، فالمستخدم مش محتاج يكتبه بنفسه.
+ */
+declare global {
+  interface Window {
+    __WRQ_CONFIG__?: { groqKey?: string; endpoint?: string; model?: string };
+  }
+}
+
+export function defaultAiSettings(): AiSettings {
+  const cfg = (typeof window !== 'undefined' && window.__WRQ_CONFIG__) || {};
+  return {
+    endpoint: cfg.endpoint || DEFAULT_AI_SETTINGS.endpoint,
+    apiKey: cfg.groqKey || DEFAULT_AI_SETTINGS.apiKey,
+    model: cfg.model || DEFAULT_AI_SETTINGS.model,
+  };
+}
 
 const SYSTEM_PROMPT = `أنت مساعد يساعد المستخدم على تنظيم حياته اليومية.
 أعد الرد بصيغة JSON فقط، بدون أي شرح أو علامات تنسيق، وفق البنية:
