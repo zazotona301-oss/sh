@@ -1,6 +1,7 @@
-import { Wand2 } from 'lucide-react';
+import { PenLine, Wand2 } from 'lucide-react';
 import { DocKind, KIND_LABELS } from '@/types';
 import { STATUS_OPTIONS } from '@/lib/programmaticGenerators';
+import IconTile from '@/components/ui/IconTile';
 
 interface Props {
   kind: DocKind;
@@ -18,7 +19,9 @@ export default function InputPanel({ kind, title, subtitle, rawText, onTitle, on
 
   return (
     <section className="no-print space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
-      <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400">المدخلات</h3>
+      <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-600 dark:text-slate-300">
+        <IconTile icon={PenLine} tone="violet" size="sm" /> المدخلات
+      </h3>
       <input
         value={title}
         onChange={(e) => onTitle(e.target.value)}

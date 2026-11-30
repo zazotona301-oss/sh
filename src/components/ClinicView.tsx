@@ -1,5 +1,25 @@
 import { useMemo, useRef, useState } from 'react';
-import { Bot, Check, ClipboardList, Copy, FileDown, FileText, Loader2, Printer, UserPlus } from 'lucide-react';
+import {
+  Bot,
+  CalendarClock,
+  Check,
+  ClipboardList,
+  Copy,
+  FileDown,
+  FileText,
+  FlaskConical,
+  HeartPulse,
+  IdCard,
+  Loader2,
+  Pill,
+  Printer,
+  ReceiptText,
+  ScrollText,
+  Send,
+  Stethoscope,
+  UserPlus,
+  Wallet,
+} from 'lucide-react';
 import { AiSettings, generateTemplateFill } from '@/lib/aiService';
 import {
   MedicalTemplate,
@@ -14,8 +34,34 @@ import {
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import PatientsPanel from '@/components/PatientsPanel';
 import { saveElementPdf } from '@/lib/pdf';
+import { TONES, Tone } from '@/lib/look';
+import IconTile from '@/components/ui/IconTile';
 
 const VALUES_KEY = 'wrq-clinic-values-v2';
+
+/** أيقونة ولون لكل قالب — الاسم مطابق لـtemplate_id */
+const TPL_STYLE: Record<string, { icon: typeof FileText; tone: Tone }> = {
+  soap_note_v1: { icon: Stethoscope, tone: 'teal' },
+  vitals_sheet_v1: { icon: HeartPulse, tone: 'rose' },
+  prescription_v1: { icon: Pill, tone: 'indigo' },
+  lab_radiology_request_v1: { icon: FlaskConical, tone: 'violet' },
+  medical_report_v1: { icon: ScrollText, tone: 'sky' },
+  referral_sick_leave_v1: { icon: Send, tone: 'orange' },
+  patient_instructions_v1: { icon: ClipboardList, tone: 'emerald' },
+  doctor_card_v1: { icon: IdCard, tone: 'fuchsia' },
+  daily_queue_v1: { icon: CalendarClock, tone: 'amber' },
+  clinic_receipt_v1: { icon: ReceiptText, tone: 'emerald' },
+  daily_summary_v1: { icon: Wallet, tone: 'cyan' },
+};
+
+const CATEGORY_TONES: Record<string, Tone> = {
+  'كشف': 'teal',
+  'مستندات': 'indigo',
+  'إدارة عيادة': 'amber',
+  'حسابات': 'emerald',
+};
+
+const tplStyle = (id: string) => TPL_STYLE[id] ?? { icon: FileText, tone: 'slate' as Tone };
 
 type ClinicTab = 'templates' | 'patients';
 
@@ -114,23 +160,23 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
       <div className="no-print flex gap-2">
         <button
           onClick={() => setTab('templates')}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all ${
             tab === 'templates'
-              ? 'bg-teal-600 text-white'
-              : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              ? 'bg-gradient-to-l from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
           }`}
         >
-          <FileText className="size-4" /> القوالب الطبية
+          <FileText className={`size-4 ${tab === 'templates' ? 'text-white' : 'text-indigo-500'}`} /> القوالب الطبية
         </button>
         <button
           onClick={() => setTab('patients')}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
+          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all ${
             tab === 'patients'
-              ? 'bg-teal-600 text-white'
-              : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              ? 'bg-gradient-to-l from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/30'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
           }`}
         >
-          <UserPlus className="size-4" /> تسجيل المرضى
+          <UserPlus className={`size-4 ${tab === 'patients' ? 'text-white' : 'text-rose-500'}`} /> تسجيل المرضى
         </button>
       </div>
 
@@ -141,27 +187,44 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
           {/* قائمة القوالب */}
           <div className="no-print space-y-3">
             {groups.map((g) => (
-              <div key={g.category} className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-                <p className="mb-2 px-1 text-xs font-extrabold text-slate-400">{g.category}</p>
+              <div
+                key={g.category}
+                className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-extrabold text-slate-500 dark:text-slate-400">
+                  <span
+                    className={`inline-block size-2.5 rounded-full bg-gradient-to-br ${
+                      (CATEGORY_TONES[g.category] ? TONES[CATEGORY_TONES[g.category]].tile : TONES.slate.tile)
+                    }`}
+                  />
+                  {g.category}
+                </p>
                 <div className="space-y-1">
-                  {g.items.map((t) => (
-                    <button
-                      key={t.template_id}
-                      onClick={() => {
-                        setSelectedId(t.template_id);
-                        setError('');
-                        setNotes('');
-                      }}
-                      className={`w-full rounded-xl px-3 py-2 text-right text-sm font-bold transition-colors ${
-                        t.template_id === selectedId
-                          ? 'bg-teal-50 text-teal-800 ring-1 ring-teal-300 dark:bg-teal-500/10 dark:text-teal-300'
-                          : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {t.title_ar}
-                      <span className="block text-[11px] font-normal text-slate-400">{t.title_en}</span>
-                    </button>
-                  ))}
+                  {g.items.map((t) => {
+                    const st = tplStyle(t.template_id);
+                    const active = t.template_id === selectedId;
+                    return (
+                      <button
+                        key={t.template_id}
+                        onClick={() => {
+                          setSelectedId(t.template_id);
+                          setError('');
+                          setNotes('');
+                        }}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-right text-sm font-bold transition-all ${
+                          active
+                            ? `bg-white shadow-md ring-2 ${TONES[st.tone].ring} dark:bg-slate-800`
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <IconTile icon={st.icon} tone={st.tone} size="sm" />
+                        <span className={`min-w-0 flex-1 ${active ? TONES[st.tone].text : 'text-slate-600 dark:text-slate-300'}`}>
+                          <span className="block truncate">{t.title_ar}</span>
+                          <span className="block truncate text-[11px] font-normal text-slate-400">{t.title_en}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -170,11 +233,14 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
           {/* الحقول + المعاينة */}
           <div className="space-y-4">
             <div className="no-print rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-100">
-                  {template.title_ar}
-                  <span className="ms-2 text-xs font-normal text-slate-400">{template.template_id}</span>
-                </h3>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <IconTile icon={tplStyle(template.template_id).icon} tone={tplStyle(template.template_id).tone} size="md" />
+                  <h3 className="min-w-0 text-base font-extrabold text-slate-800 dark:text-slate-100">
+                    <span className="block truncate">{template.title_ar}</span>
+                    <span className="block text-xs font-normal text-slate-400">{template.template_id}</span>
+                  </h3>
+                </div>
                 <span className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                   {template.variables.length} متغير
                 </span>
@@ -243,7 +309,7 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
                   <button
                     onClick={handleAi}
                     disabled={loading}
-                    className="flex items-center gap-2 rounded-xl bg-slate-800 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-slate-900 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-700"
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-l from-violet-500 to-indigo-600 px-4 py-2 text-sm font-extrabold text-white shadow-md shadow-violet-500/25 transition-all hover:brightness-105 disabled:opacity-60"
                   >
                     {loading ? <Loader2 className="size-4 animate-spin" /> : <Bot className="size-4" />}
                     {loading ? 'بيولّد…' : 'املأ بالذكاء الاصطناعي'}
@@ -252,12 +318,12 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
                     onClick={copyText}
                     className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
-                    <Copy className="size-4" /> نسخ النص
+                    <Copy className="size-4 text-sky-500" /> نسخ النص
                   </button>
                   <button
                     onClick={downloadPdf}
                     disabled={pdfBusy}
-                    className="flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-teal-700 disabled:opacity-60"
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-l from-rose-500 to-red-600 px-4 py-2 text-sm font-extrabold text-white shadow-md shadow-rose-500/25 transition-all hover:brightness-105 disabled:opacity-60"
                   >
                     {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
                     {pdfBusy ? 'بيجهّز PDF…' : 'تحميل PDF'}

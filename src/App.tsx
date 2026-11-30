@@ -1,4 +1,4 @@
-import { Bot, Loader2, Moon, Settings, Sun, Wand2 } from 'lucide-react';
+import { Bot, Loader2, Moon, Settings, Sparkles, Stethoscope, Sun, Table2, Wand2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DocKind, GeneratedDoc, ThemeId } from '@/types';
 import { generateInstantDoc } from '@/lib/programmaticGenerators';
@@ -64,13 +64,14 @@ export default function App() {
 
   return (
     <div className={dark ? 'dark' : ''}>
-      <div className="min-h-screen bg-slate-100 transition-colors dark:bg-slate-950">
+      <div className="min-h-screen bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 transition-colors dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
         {/* الشريط العلوي */}
-        <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-900/85">
+        <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="grid size-10 place-items-center rounded-xl bg-teal-600 font-extrabold text-white shadow-sm">
+              <div className="relative grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-teal-400 via-emerald-500 to-cyan-500 font-extrabold text-white shadow-lg shadow-emerald-500/30">
                 ورقة
+                <Sparkles className="absolute -right-1.5 -top-1.5 size-4 rounded-full bg-amber-400 p-0.5 text-white shadow" />
               </div>
               <div>
                 <h1 className="text-lg font-extrabold leading-tight text-slate-800 dark:text-slate-100">ورقتي</h1>
@@ -78,36 +79,46 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+              <div className="flex rounded-2xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <button
                   onClick={() => setSection('tables')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                    section === 'tables' ? 'bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-300'
+                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+                    section === 'tables'
+                      ? 'bg-gradient-to-l from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30'
+                      : 'text-slate-500 hover:bg-indigo-50 dark:text-slate-300 dark:hover:bg-slate-700'
                   }`}
                 >
+                  <Table2 className={`size-4 ${section === 'tables' ? 'text-white' : 'text-indigo-500'}`} />
                   جداول
                 </button>
                 <button
                   onClick={() => setSection('clinic')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                    section === 'clinic' ? 'bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-300'
+                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+                    section === 'clinic'
+                      ? 'bg-gradient-to-l from-teal-500 to-emerald-600 text-white shadow-md shadow-emerald-500/30'
+                      : 'text-slate-500 hover:bg-teal-50 dark:text-slate-300 dark:hover:bg-slate-700'
                   }`}
                 >
+                  <Stethoscope className={`size-4 ${section === 'clinic' ? 'text-white' : 'text-teal-500'}`} />
                   العيادة
                 </button>
               </div>
               <button
                 onClick={() => setDark(!dark)}
-                className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className={`rounded-xl border p-2.5 transition-colors ${
+                  dark
+                    ? 'border-amber-400/40 bg-amber-400/15 text-amber-300 hover:bg-amber-400/25'
+                    : 'border-slate-200 bg-white text-indigo-500 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800'
+                }`}
                 aria-label={dark ? 'الوضع النهاري' : 'الوضع الليلي'}
               >
                 {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
               </button>
               <button
                 onClick={() => setShowSettings(true)}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
-                <Settings className="size-4" />
+                <Settings className="size-4 text-violet-500" />
                 <span className="hidden sm:inline">الإعدادات</span>
                 {!ai.apiKey && <span className="size-2 rounded-full bg-rose-500" aria-hidden />}
               </button>
@@ -136,7 +147,7 @@ export default function App() {
             <button
               onClick={handleGenerate}
               disabled={loading}
-              className="no-print flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 py-3.5 text-base font-extrabold text-white shadow-sm transition-all hover:bg-teal-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+              className="no-print flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-teal-500 via-emerald-500 to-cyan-500 py-3.5 text-base font-extrabold text-white shadow-lg shadow-emerald-500/30 transition-all hover:brightness-105 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
             >
               {loading ? (
                 <>

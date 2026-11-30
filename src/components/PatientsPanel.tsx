@@ -25,6 +25,7 @@ import {
   toCsv,
 } from '@/lib/patients';
 import { saveElementPdf } from '@/lib/pdf';
+import IconTile from '@/components/ui/IconTile';
 
 const emptyForm = { full_name: '', phone: '', age: '', sex: 'ذكر', complaint: '', notes: '' };
 
@@ -121,8 +122,8 @@ export default function PatientsPanel() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <h3 className="mb-1 flex items-center gap-2 text-base font-extrabold text-slate-800 dark:text-slate-100">
-          <UserPlus className="size-5 text-teal-600" /> تسجيل مريض جديد
+        <h3 className="mb-2 flex items-center gap-2 text-base font-extrabold text-slate-800 dark:text-slate-100">
+          <IconTile icon={UserPlus} tone="rose" size="sm" /> تسجيل مريض جديد
         </h3>
         <p className="mb-3 flex items-start gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
           <Check className="mt-0.5 size-3.5 shrink-0" />
@@ -192,7 +193,7 @@ export default function PatientsPanel() {
 
         <button
           onClick={submit}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-3 text-sm font-extrabold text-white hover:bg-teal-700"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-rose-500 to-pink-600 py-3 text-sm font-extrabold text-white shadow-md shadow-rose-500/25 transition-all hover:brightness-105"
         >
           <UserPlus className="size-4" /> احفظ المريض
         </button>
@@ -209,8 +210,8 @@ export default function PatientsPanel() {
         )}
 
         <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-3 dark:border-slate-600">
-          <p className="mb-2 flex items-center gap-1 text-xs font-extrabold text-slate-600 dark:text-slate-300">
-            <HardDriveDownload className="size-4" /> نسخة احتياطية
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-slate-600 dark:text-slate-300">
+            <IconTile icon={HardDriveDownload} tone="amber" size="sm" /> نسخة احتياطية
           </p>
           <p className="mb-2 text-[11px] text-slate-400">
             {lastBackup ? `آخر نسخة: ${new Date(lastBackup).toLocaleString('ar-EG')}` : 'لسه ما عملتش نسخة احتياطية.'}
@@ -219,7 +220,7 @@ export default function PatientsPanel() {
             <button
               onClick={exportPdf}
               disabled={busy === 'pdf' || !list.length}
-              className="flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50 dark:bg-teal-600"
+              className="flex items-center gap-1 rounded-lg bg-gradient-to-l from-rose-500 to-red-600 px-3 py-2 text-xs font-bold text-white shadow-sm shadow-rose-500/25 hover:brightness-105 disabled:opacity-50"
             >
               {busy === 'pdf' ? <Loader2 className="size-3.5 animate-spin" /> : <FileDown className="size-3.5" />} PDF
             </button>
@@ -228,20 +229,20 @@ export default function PatientsPanel() {
               disabled={!list.length}
               className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <Download className="size-3.5" /> CSV
+              <Download className="size-3.5 text-emerald-500" /> CSV
             </button>
             <button
               onClick={exportJson}
               disabled={!list.length}
               className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <Download className="size-3.5" /> JSON
+              <Download className="size-3.5 text-amber-500" /> JSON
             </button>
             <button
               onClick={() => setShowImport((v) => !v)}
               className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <HardDriveUpload className="size-3.5" /> استرجاع
+              <HardDriveUpload className="size-3.5 text-sky-500" /> استرجاع
             </button>
           </div>
 

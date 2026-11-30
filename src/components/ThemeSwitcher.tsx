@@ -1,5 +1,7 @@
-import { Sparkles } from 'lucide-react';
+import { LayoutGrid, PenLine, Printer, Rows3, Sparkles } from 'lucide-react';
 import { DocKind, GeneratedDoc, KIND_LABELS, ThemeId, THEME_LABELS } from '@/types';
+
+const THEME_ICONS = { classic: PenLine, cards: LayoutGrid, compact: Rows3, print: Printer };
 
 interface Props {
   theme: ThemeId;
@@ -17,16 +19,18 @@ export default function ThemeSwitcher({ theme, onChange, doc }: Props) {
       <div className="flex flex-wrap gap-2">
         {(Object.keys(THEME_LABELS) as ThemeId[]).map((t) => {
           const active = t === theme;
+          const Icon = THEME_ICONS[t];
           return (
             <button
               key={t}
               onClick={() => onChange(t)}
-              className={`rounded-xl border px-3.5 py-2 text-sm font-semibold transition-all ${
+              className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-bold transition-all ${
                 active
-                  ? 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/50'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'border-transparent bg-gradient-to-l from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-amber-200 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
+              <Icon className={`size-4 ${active ? 'text-white' : 'text-amber-500'}`} />
               {THEME_LABELS[t]}
             </button>
           );
