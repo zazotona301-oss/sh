@@ -88,7 +88,8 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
     setPdfBusy(true);
     setError('');
     try {
-      const target = await saveElementPdf(previewRef.current, `${template.title_ar}-${values.patient_name || 'ورقة'}`);
+      const docTitle = `${template.title_ar} — ${values.patient_name || 'ورقة'}`;
+      const target = await saveElementPdf(previewRef.current, docTitle, { title: docTitle });
       setToast(target === 'android' ? 'PDF اتحفظ في Downloads على الموبايل' : 'PDF اتنزّل على جهازك');
       setTimeout(() => setToast(''), 4000);
     } catch (e) {

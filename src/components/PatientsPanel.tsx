@@ -79,7 +79,9 @@ export default function PatientsPanel() {
     setBusy('pdf');
     setError('');
     try {
-      const target = await saveElementPdf(printRef.current, `warakati-patients-${stamp()}.pdf`);
+      const target = await saveElementPdf(printRef.current, `سجل المرضى ورقتي ${stamp()}`, {
+        title: 'سجل المرضى — ورقتي',
+      });
       markBackupDone();
       setLastBackup(lastBackupAt());
       setOk(target === 'android' ? 'PDF اتحفظ في Downloads على الموبايل.' : 'PDF اتنزّل على جهازك.');

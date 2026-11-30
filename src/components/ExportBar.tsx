@@ -1,7 +1,8 @@
-import { Check, Clipboard, FileJson, FileSpreadsheet, FileText, Printer, Share2 } from 'lucide-react';
+import { Check, Clipboard, FileDown, FileJson, FileSpreadsheet, FileText, Loader2, Printer, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { GeneratedDoc } from '@/types';
 import { copyDocText, exportDoc } from '@/lib/exporters';
+import { saveElementPdf } from '@/lib/pdf';
 
 interface Props {
   doc: GeneratedDoc;
@@ -11,6 +12,21 @@ interface Props {
 
 export default function ExportBar({ doc, onSaved, isSaved }: Props) {
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  const downloadPdf = async () => {
+    const el = document.getElementById('printable');
+    if (!el || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const title = (doc.title || 'ورقتي').trim();
+      await saveElementPdf(el, title, { title });
+    } catch {
+      window.alert('تعذّر إنشاء PDF. جرّب تاني.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const handleCopy = async () => {
     const ok = await copyDocText(doc);
@@ -53,10 +69,19 @@ export default function ExportBar({ doc, onSaved, isSaved }: Props) {
       </button>
 
       <button
+        onClick={downloadPdf}
+        disabled={pdfBusy}
+        className={`${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700`}
+      >
+        {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+        {pdfBusy ? 'بيجهّز PDF…' : 'تحميل PDF'}
+      </button>
+
+      <button
         onClick={() => window.print()}
         className={`${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700`}
       >
-        <Printer className="size-4" /> طباعة / PDF
+        <Printer className="size-4" /> طباعة
       </button>
 
       <button
