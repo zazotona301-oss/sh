@@ -15,7 +15,7 @@ import SettingsDialog from '@/components/SettingsDialog';
 export default function App() {
   const [dark, setDark] = useLocalStorage<boolean>('wrq-dark', false);
   const [saved, setSaved] = useLocalStorage<GeneratedDoc[]>('wrq-saved', []);
-  const [ai, setAi] = useLocalStorage<AiSettings>('wrq-ai', defaultAiSettings());
+  const [ai, setAi] = useLocalStorage<AiSettings>('wrq-ai-v2', defaultAiSettings());
 
   const [kind, setKind] = useState<DocKind>('plan');
   const [mode, setMode] = useState<GenMode>('instant');

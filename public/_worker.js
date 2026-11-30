@@ -2,13 +2,18 @@
  * Cloudflare Pages advanced mode worker.
  * - /api/generate : proxy to Groq using the GROQ_API_KEY secret (key never reaches the browser)
  * - everything else: static assets
+ *
+ * Fallback: لو الموديل الأساسي رفض الطلب (موديل غير متاح / حدود / خطأ مؤقت)
+ * بنجرب الموديلات التانية المتاحة على نفس المفتاح بالترتيب.
  */
+const MODEL_CHAIN = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') {
-      return json({ ok: true, model: env.GROQ_MODEL || 'openai/gpt-oss-120b' }, 200);
+      return json({ ok: true, models: modelChain(env) }, 200);
     }
 
     if (url.pathname === '/api/generate') {
@@ -34,23 +39,45 @@ export default {
         return json({ error: 'missing_messages' }, 400);
       }
 
-      const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
-          messages,
-          temperature: typeof body.temperature === 'number' ? body.temperature : 0.6,
-          max_tokens: 900,
-          response_format: { type: 'json_object' },
-        }),
-      });
+      const temperature = typeof body.temperature === 'number' ? body.temperature : 0.5;
+      let lastStatus = 502;
+      let lastText = '';
 
-      return new Response(await upstream.text(), {
-        status: upstream.status,
+      for (const model of modelChain(env)) {
+        const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.GROQ_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature,
+            max_tokens: 1200,
+            response_format: { type: 'json_object' },
+          }),
+        });
+
+        lastText = await upstream.text();
+        lastStatus = upstream.status;
+
+        if (upstream.ok) {
+          return new Response(lastText, {
+            status: 200,
+            headers: { ...corsHeaders(), 'Content-Type': 'application/json', 'X-Model': model },
+          });
+        }
+
+        // 429 أو موديل غير متاح أو خطأ سيرفر: جرب اللي بعده
+        if (upstream.status === 429 || upstream.status === 400 || upstream.status >= 500) {
+          continue;
+        }
+        break;
+      }
+
+      return new Response(lastText || JSON.stringify({ error: 'upstream_failed' }), {
+        status: lastStatus,
         headers: { ...corsHeaders(), 'Content-Type': 'application/json' },
       });
     }
@@ -58,6 +85,11 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+function modelChain(env) {
+  const preferred = env.GROQ_MODEL ? [env.GROQ_MODEL] : [];
+  return [...new Set([...preferred, ...MODEL_CHAIN])];
+}
 
 function corsHeaders() {
   return {
