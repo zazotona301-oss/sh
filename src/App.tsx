@@ -1,0 +1,178 @@
+import { Bot, Loader2, Moon, Settings, Sun, Wand2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { DocKind, GeneratedDoc, ThemeId } from '@/types';
+import { generateInstantDoc } from '@/lib/programmaticGenerators';
+import { AiSettings, DEFAULT_AI_SETTINGS, generateWithAi } from '@/lib/aiService';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import ModePanel, { GenMode } from '@/components/ModePanel';
+import InputPanel from '@/components/InputPanel';
+import DocumentPreview from '@/components/DocumentPreview';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
+import ExportBar from '@/components/ExportBar';
+import SavedList from '@/components/SavedList';
+import SettingsDialog from '@/components/SettingsDialog';
+
+export default function App() {
+  const [dark, setDark] = useLocalStorage<boolean>('wrq-dark', false);
+  const [saved, setSaved] = useLocalStorage<GeneratedDoc[]>('wrq-saved', []);
+  const [ai, setAi] = useLocalStorage<AiSettings>('wrq-ai', DEFAULT_AI_SETTINGS);
+
+  const [kind, setKind] = useState<DocKind>('plan');
+  const [mode, setMode] = useState<GenMode>('instant');
+  const [theme, setTheme] = useState<ThemeId>('classic');
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [rawText, setRawText] = useState('');
+  const [doc, setDoc] = useState<GeneratedDoc | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [showSettings, setShowSettings] = useState(false);
+  const [showSaved, setShowSaved] = useState(true);
+
+  const isSaved = useMemo(
+    () => !!doc && saved.some((d) => d.id === doc.id),
+    [doc, saved]
+  );
+
+  const handleGenerate = async () => {
+    setError('');
+    if (mode === 'instant') {
+      setDoc(generateInstantDoc({ kind, title, subtitle, rawText }));
+      return;
+    }
+    const text = rawText.trim() || title.trim();
+    if (!text) {
+      setError('اكتب وصفًا أو محتوى في صندوق النص أولًا حتى يولّد الذكاء الاصطناعي المستند.');
+      return;
+    }
+    setLoading(true);
+    try {
+      setDoc(await generateWithAi(kind, rawText.trim() || title.trim(), ai));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'حدث خطأ غير متوقع.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = () => {
+    if (!doc || isSaved) return;
+    setSaved((prev) => [doc, ...prev].slice(0, 50));
+  };
+
+  return (
+    <div className={dark ? 'dark' : ''}>
+      <div className="min-h-screen bg-slate-100 transition-colors dark:bg-slate-950">
+        {/* الشريط العلوي */}
+        <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-900/85">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="grid size-10 place-items-center rounded-xl bg-teal-600 font-extrabold text-white shadow-sm">
+                ورقة
+              </div>
+              <div>
+                <h1 className="text-lg font-extrabold leading-tight text-slate-800 dark:text-slate-100">ورقتي</h1>
+                <p className="text-xs text-slate-400 dark:text-slate-500">جداول وأوراق جميلة بضغطة زر</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setDark(!dark)}
+                className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                aria-label={dark ? 'الوضع النهاري' : 'الوضع الليلي'}
+              >
+                {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+              </button>
+              <button
+                onClick={() => setShowSettings(true)}
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <Settings className="size-4" />
+                <span className="hidden sm:inline">الإعدادات</span>
+                {!ai.apiKey && <span className="size-2 rounded-full bg-rose-500" aria-hidden />}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[320px_1fr_260px]">
+          {/* لوحة التحكم */}
+          <div className="space-y-4">
+            <ModePanel kind={kind} mode={mode} onKind={setKind} onMode={setMode} />
+            <InputPanel
+              kind={kind}
+              title={title}
+              subtitle={subtitle}
+              rawText={rawText}
+              onTitle={setTitle}
+              onSubtitle={setSubtitle}
+              onRawText={setRawText}
+            />
+            <button
+              onClick={handleGenerate}
+              disabled={loading}
+              className="no-print flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 py-3.5 text-base font-extrabold text-white shadow-sm transition-all hover:bg-teal-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="size-5 animate-spin" /> جارٍ التوليد…
+                </>
+              ) : mode === 'instant' ? (
+                <>
+                  <Wand2 className="size-5" /> ولّد الآن — فورًا
+                </>
+              ) : (
+                <>
+                  <Bot className="size-5" /> ولّد بالذكاء الاصطناعي
+                </>
+              )}
+            </button>
+            {error && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                {error}
+              </p>
+            )}
+          </div>
+
+          {/* المعاينة الحية */}
+          <div className="space-y-4">
+            <ThemeSwitcher theme={theme} onChange={setTheme} doc={doc} />
+            <DocumentPreview doc={doc} theme={theme} />
+            {doc && <ExportBar doc={doc} onSaved={handleSave} isSaved={isSaved} />}
+          </div>
+
+          {/* المكتبة المحفوظة */}
+          <div className="no-print">
+            {showSaved ? (
+              <SavedList
+                docs={saved}
+                activeId={doc?.id ?? null}
+                onOpen={(d) => {
+                  setDoc(d);
+                  setKind(d.kind);
+                  setTitle('');
+                  setSubtitle('');
+                  setRawText('');
+                  setError('');
+                }}
+                onDelete={(id) => setSaved((prev) => prev.filter((d) => d.id !== id))}
+                onClose={() => setShowSaved(false)}
+              />
+            ) : (
+              <button
+                onClick={() => setShowSaved(true)}
+                className="w-full rounded-2xl border border-dashed border-slate-300 py-4 text-sm font-bold text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                عرض مكتبتي ({saved.length})
+              </button>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {showSettings && (
+        <SettingsDialog settings={ai} onChange={setAi} onClose={() => setShowSettings(false)} />
+      )}
+    </div>
+  );
+}

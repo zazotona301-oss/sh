@@ -1,0 +1,109 @@
+import { DocKind, DocRow, GeneratedDoc, KIND_COLUMNS } from '@/types';
+import { STATUS_OPTIONS } from '@/lib/programmaticGenerators';
+
+export interface AiSettings {
+  endpoint: string;
+  apiKey: string;
+  model: string;
+}
+
+export const DEFAULT_AI_SETTINGS: AiSettings = {
+  endpoint: 'https://api.openai.com/v1/chat/completions',
+  apiKey: '',
+  model: 'gpt-4o-mini',
+};
+
+const SYSTEM_PROMPT = `أنت مساعد يساعد المستخدم على تنظيم حياته اليومية.
+أعد الرد بصيغة JSON فقط، بدون أي شرح أو علامات تنسيق، وفق البنية:
+{"title":"عنوان قصير","subtitle":"وصف قصير","rows":[["قيمة","قيمة"],...]}
+لا تضف أي نص خارج JSON.`;
+
+const KIND_INSTRUCTIONS: Record<DocKind, string> = {
+  plan: 'رتب النص في خطة ومتابعة مهام: الأعمدة هي [المهمة، اليوم/الموعد، الحالة (تم/قيد التنفيذ/لم يبدأ)، ملاحظات].',
+  summary: 'حوّل النص إلى ورقة ملخص وقراءة: الأعمدة هي [البند، التفاصيل، الأهمية (أساسي/مهم/ثانوي)].',
+  expenses: 'حوّل النص إلى جدول مصاريف: الأعمدة هي [البند، الفئة، المبلغ (رقم فقط بالعملة المحلية)].',
+  ideas: 'نظّم النص في ورقة أفكار: الأعمدة هي [الفكرة، التصنيف، الأولوية (مرتفعة/متوسطة/منخفضة)، ملاحظات].',
+};
+
+function extractJson(content: string): { title: string; subtitle: string; rows: string[][] } {
+  const cleaned = content.replace(/```json|```/g, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('لم يعد الذكاء الاصطناعي بصيغة صالحة.');
+  const parsed = JSON.parse(cleaned.slice(start, end + 1));
+  if (!Array.isArray(parsed.rows)) throw new Error('بنية الاستجابة غير صحيحة.');
+  return parsed;
+}
+
+/**
+ * طبقة موحدة لاستدعاء مزوّد الذكاء الاصطناعي.
+ * المزوّد قابل للتبديل بالكامل من الإعدادات (الرابط + المفتاح + النموذج).
+ */
+export async function generateWithAi(
+  kind: DocKind,
+  rawText: string,
+  settings: AiSettings
+): Promise<GeneratedDoc> {
+  if (!settings.apiKey.trim()) {
+    throw new Error('لم يتم ضبط مفتاح مزوّد الذكاء الاصطناعي. افتح الإعدادات وأضفه أولاً.');
+  }
+
+  const userPrompt = `${KIND_INSTRUCTIONS[kind]}\n\nالنص المُدخل:\n${rawText}`;
+
+  let response: Response;
+  try {
+    response = await fetch(settings.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${settings.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: settings.model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: 0.6,
+      }),
+    });
+  } catch {
+    throw new Error('تعذّر الاتصال بمزوّد الخدمة. تحقق من الرابط والاتصال ثم أعد المحاولة.');
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('المفتاح غير صالح أو غير مصرح به. راجع الإعدادات.');
+    }
+    throw new Error(`أعاد المزوّد خطأ (الحالة ${response.status}).`);
+  }
+
+  const data = await response.json();
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string') throw new Error('استجابة غير متوقعة من المزوّد.');
+
+  const parsed = extractJson(content);
+  const columns = KIND_COLUMNS[kind];
+  const rows: DocRow[] = parsed.rows.slice(0, 60).map((values, i) => {
+    const cells: Record<string, string> = {};
+    columns.forEach((col, j) => {
+      cells[col.key] = String(values[j] ?? '');
+    });
+    return { id: `ai-r${i + 1}-${Date.now()}`, cells };
+  });
+
+  if (!rows.length) throw new Error('لم ينتج المزوّد أي صفوف، أعد المحاولة بوصف أوضح.');
+
+  return {
+    id: `doc-ai-${Date.now()}`,
+    kind,
+    title: parsed.title?.trim() || 'مستند ذكي',
+    subtitle: parsed.subtitle?.trim() || '',
+    columns,
+    rows,
+    source: 'ai',
+    createdAt: Date.now(),
+  };
+}
+
+export { STATUS_OPTIONS };
