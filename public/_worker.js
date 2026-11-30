@@ -1,19 +1,43 @@
 /**
  * Cloudflare Pages advanced mode worker.
  * - /api/generate : proxy to Groq using the GROQ_API_KEY secret (key never reaches the browser)
+ * - /api/health   : which models the proxy will try
  * - everything else: static assets
  *
- * Fallback: لو الموديل الأساسي رفض الطلب (موديل غير متاح / حدود / خطأ مؤقت)
- * بنجرب الموديلات التانية المتاحة على نفس المفتاح بالترتيب.
+ * الجداول: بنستخدم Structured Outputs (JSON Schema) عشان الموديل يرجّع جدول صالح
+ * دايماً (title + subtitle + rows). لو الموديل رفض الـ schema، بنرجع لـ json_object
+ * وبنفس الوقت بنجرب الموديلات التانية المتاحة على نفس المفتاح.
  */
 const MODEL_CHAIN = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+
+const TABLE_SCHEMA = {
+  type: 'json_schema',
+  json_schema: {
+    name: 'paper_table',
+    strict: true,
+    schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'عنوان قصير للورقة' },
+        subtitle: { type: 'string', description: 'وصف قصير سطر واحد' },
+        rows: {
+          type: 'array',
+          description: 'صفوف الجدول، كل صف مصفوفة نصوص بنفس عدد الأعمدة',
+          items: { type: 'array', items: { type: 'string' } },
+        },
+      },
+      required: ['title', 'subtitle', 'rows'],
+      additionalProperties: false,
+    },
+  },
+};
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') {
-      return json({ ok: true, models: modelChain(env) }, 200);
+      return json({ ok: true, models: modelChain(env), structured: true }, 200);
     }
 
     if (url.pathname === '/api/generate') {
@@ -39,41 +63,48 @@ export default {
         return json({ error: 'missing_messages' }, 400);
       }
 
-      const temperature = typeof body.temperature === 'number' ? body.temperature : 0.5;
+      const temperature = typeof body.temperature === 'number' ? body.temperature : 0.4;
       let lastStatus = 502;
       let lastText = '';
 
       for (const model of modelChain(env)) {
-        const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${env.GROQ_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model,
-            messages,
-            temperature,
-            max_tokens: 1200,
-            response_format: { type: 'json_object' },
-          }),
-        });
-
-        lastText = await upstream.text();
-        lastStatus = upstream.status;
-
-        if (upstream.ok) {
-          return new Response(lastText, {
-            status: 200,
-            headers: { ...corsHeaders(), 'Content-Type': 'application/json', 'X-Model': model },
+        for (const format of [TABLE_SCHEMA, { type: 'json_object' }]) {
+          const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${env.GROQ_API_KEY}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature,
+              max_tokens: 2000,
+              response_format: format,
+            }),
           });
-        }
 
-        // 429 أو موديل غير متاح أو خطأ سيرفر: جرب اللي بعده
-        if (upstream.status === 429 || upstream.status === 400 || upstream.status >= 500) {
-          continue;
+          lastText = await upstream.text();
+          lastStatus = upstream.status;
+
+          if (upstream.ok) {
+            return new Response(lastText, {
+              status: 200,
+              headers: {
+                ...corsHeaders(),
+                'Content-Type': 'application/json',
+                'X-Model': model,
+                'X-Format': format.type === 'json_schema' ? 'schema' : 'json',
+              },
+            });
+          }
+
+          // 429 / موديل مش متاح / خطأ سيرفر: جرب اللي بعده
+          if (upstream.status === 429 || upstream.status === 400 || upstream.status >= 500) {
+            continue;
+          }
+          break;
         }
-        break;
       }
 
       return new Response(lastText || JSON.stringify({ error: 'upstream_failed' }), {
