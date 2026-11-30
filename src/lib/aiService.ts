@@ -19,17 +19,29 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
  */
 declare global {
   interface Window {
-    __WRQ_CONFIG__?: { groqKey?: string; endpoint?: string; model?: string };
+    __WRQ_CONFIG__?: { groqKey?: string; endpoint?: string; model?: string; proxy?: boolean };
   }
 }
 
 export function defaultAiSettings(): AiSettings {
   const cfg = (typeof window !== 'undefined' && window.__WRQ_CONFIG__) || {};
+  if (cfg.proxy) {
+    // وضع البروكسي: المفتاح على السيرفر، والواجهة بتكلم نفس الدومين.
+    return {
+      endpoint: cfg.endpoint || '/api/generate',
+      apiKey: 'server',
+      model: cfg.model || DEFAULT_AI_SETTINGS.model,
+    };
+  }
   return {
     endpoint: cfg.endpoint || DEFAULT_AI_SETTINGS.endpoint,
     apiKey: cfg.groqKey || DEFAULT_AI_SETTINGS.apiKey,
     model: cfg.model || DEFAULT_AI_SETTINGS.model,
   };
+}
+
+function isProxyEndpoint(endpoint: string): boolean {
+  return endpoint.startsWith('/') || endpoint.includes('/api/generate');
 }
 
 const SYSTEM_PROMPT = `أنت مساعد يساعد المستخدم على تنظيم حياته اليومية.
@@ -63,7 +75,8 @@ export async function generateWithAi(
   rawText: string,
   settings: AiSettings
 ): Promise<GeneratedDoc> {
-  if (!settings.apiKey.trim()) {
+  const proxy = isProxyEndpoint(settings.endpoint);
+  if (!proxy && !settings.apiKey.trim()) {
     throw new Error('لم يتم ضبط مفتاح مزوّد الذكاء الاصطناعي. افتح الإعدادات وأضفه أولاً.');
   }
 
@@ -73,10 +86,12 @@ export async function generateWithAi(
   try {
     response = await fetch(settings.endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${settings.apiKey}`,
-      },
+      headers: proxy
+        ? { 'Content-Type': 'application/json' }
+        : {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${settings.apiKey}`,
+          },
       body: JSON.stringify({
         model: settings.model,
         messages: [
