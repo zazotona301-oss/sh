@@ -1,6 +1,6 @@
 # حزمة القوالب الطبية — ورقتي
 
-10 قوالب جاهزة، كل قالب موجود بنسختين: JSON (للتطبيق) و Markdown (للقراءة والتعديل).
+11 قوالب جاهزة، كل قالب موجود بنسختين: JSON (للتطبيق) و Markdown (للقراءة والتعديل).
 الملف المجمّع: `public/templates/medical/templates.json`
 
 | template_id | الاسم بالعربي | English | التصنيف | المتغيرات | Markdown |
@@ -15,6 +15,7 @@
 | `daily_queue_v1` | جدول مواعيد وقائمة انتظار اليوم | Daily Queue Sheet | إدارة عيادة | 4 | [daily_queue_v1.md](daily_queue_v1.md) |
 | `clinic_receipt_v1` | إيصال سداد وفاتورة عيادة | Clinic Receipt | حسابات | 11 | [clinic_receipt_v1.md](clinic_receipt_v1.md) |
 | `daily_summary_v1` | ملخص الجرد والإيرادات اليومي | Daily Summary Report | حسابات | 11 | [daily_summary_v1.md](daily_summary_v1.md) |
+| `doctor_card_v1` | كارت شخصي للطبيب | Doctor Business Card | مستندات | 11 | [doctor_card_v1.md](doctor_card_v1.md) |
 
 ## طريقة الاستخدام
 

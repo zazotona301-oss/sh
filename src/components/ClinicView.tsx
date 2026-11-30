@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Bot, Check, ClipboardList, Copy, FileText, Loader2, Printer, UserPlus } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Bot, Check, ClipboardList, Copy, FileDown, FileText, Loader2, Printer, UserPlus } from 'lucide-react';
 import { AiSettings, generateTemplateFill } from '@/lib/aiService';
 import {
   MedicalTemplate,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/medical';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import PatientsPanel from '@/components/PatientsPanel';
+import { saveElementPdf } from '@/lib/pdf';
 
 const VALUES_KEY = 'wrq-clinic-values-v2';
 
@@ -26,6 +27,8 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => templatesByCategory(), []);
   const template = useMemo(
@@ -77,6 +80,21 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
       setError(e instanceof Error ? e.message : 'حدث خطأ غير متوقع.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const downloadPdf = async () => {
+    if (!previewRef.current) return;
+    setPdfBusy(true);
+    setError('');
+    try {
+      const target = await saveElementPdf(previewRef.current, `${template.title_ar}-${values.patient_name || 'ورقة'}`);
+      setToast(target === 'android' ? 'PDF اتحفظ في Downloads على الموبايل' : 'PDF اتنزّل على جهازك');
+      setTimeout(() => setToast(''), 4000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'تعذّر إنشاء PDF.');
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -236,10 +254,18 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
                     <Copy className="size-4" /> نسخ النص
                   </button>
                   <button
-                    onClick={() => window.print()}
-                    className="flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-teal-700"
+                    onClick={downloadPdf}
+                    disabled={pdfBusy}
+                    className="flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-teal-700 disabled:opacity-60"
                   >
-                    <Printer className="size-4" /> طباعة / PDF
+                    {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+                    {pdfBusy ? 'بيجهّز PDF…' : 'تحميل PDF'}
+                  </button>
+                  <button
+                    onClick={() => window.print()}
+                    className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Printer className="size-4" /> طباعة
                   </button>
                 </div>
                 {error && (
@@ -258,6 +284,7 @@ export default function ClinicView({ ai }: { ai: AiSettings }) {
             {/* المعاينة القابلة للطباعة */}
             <div
               id="printable"
+              ref={previewRef}
               dir="rtl"
               className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-sm dark:border-slate-700"
               style={{ minHeight: 420 }}
@@ -343,6 +370,30 @@ function Block({ block, values }: { block: TemplateBlock; values: Record<string,
           ))}
         </tbody>
       </table>
+    );
+  }
+  if (block.type === 'card') {
+    const lines = block.lines.map((l) => f(l)).filter((l) => l && l !== '—');
+    return (
+      <div
+        className="mx-auto w-[85mm] overflow-hidden rounded-xl border border-teal-200 bg-white shadow-sm"
+        style={{ minHeight: '55mm' }}
+      >
+        <div className="h-2 w-full bg-gradient-to-l from-teal-600 via-teal-500 to-emerald-400" />
+        <div className="flex h-full flex-col items-center px-4 py-3 text-center">
+          <p className="text-[10px] font-extrabold tracking-wide text-teal-700">{f(block.clinic)}</p>
+          <p className="mt-1 text-lg font-extrabold leading-tight text-slate-900">{f(block.name)}</p>
+          <p className="text-[11px] font-bold text-slate-500">{f(block.specialty)}</p>
+          <div className="my-2 h-px w-16 bg-teal-300" />
+          <div className="space-y-0.5 text-[10px] leading-4 text-slate-700">
+            {lines.map((l, i) => (
+              <p key={i} className="font-semibold">
+                {l}
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
     );
   }
   if (block.type === 'signature') {

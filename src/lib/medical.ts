@@ -24,6 +24,14 @@ export interface FieldsBlock {
   items: [string, string][];
 }
 
+export interface CardBlock {
+  type: 'card';
+  name: string;
+  specialty: string;
+  clinic: string;
+  lines: string[];
+}
+
 export type TemplateBlock =
   | { type: 'text'; value: string; style?: string }
   | { type: 'heading'; value: string }
@@ -31,7 +39,8 @@ export type TemplateBlock =
   | { type: 'signature'; left: string; right: string }
   | { type: 'disclaimer'; value: string }
   | FieldsBlock
-  | TableBlock;
+  | TableBlock
+  | CardBlock;
 
 export interface MedicalTemplate {
   template_id: string;
@@ -130,6 +139,10 @@ export function templateToText(t: MedicalTemplate, values: Record<string, string
       lines.push(`${fillTemplate(b.left, v)}        ${fillTemplate(b.right, v)}`, '');
     } else if (b.type === 'disclaimer') {
       lines.push(fillTemplate(b.value, v));
+    } else if (b.type === 'card') {
+      lines.push(fillTemplate(b.clinic, v), fillTemplate(b.name, v), fillTemplate(b.specialty, v));
+      for (const l of b.lines) lines.push(fillTemplate(l, v));
+      lines.push('');
     }
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();

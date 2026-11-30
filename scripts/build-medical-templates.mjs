@@ -371,6 +371,40 @@ const templates = [
       disclaimerBlock,
     ],
   },
+  {
+    template_id: 'doctor_card_v1',
+    category: 'مستندات',
+    title_ar: 'كارت شخصي للطبيب',
+    title_en: 'Doctor Business Card',
+    variables: [
+      { name: 'doctor_name', label_ar: 'اسم الطبيب', label_en: 'Doctor name', type: 'text', required: true, example: 'د. أحمد محمد' },
+      { name: 'specialty', label_ar: 'التخصص', label_en: 'Specialty', type: 'text', required: true, example: 'أخصائي باطنة وقلب' },
+      { name: 'clinic_name', label_ar: 'اسم العيادة', label_en: 'Clinic name', type: 'text', required: false, example: 'عيادة د. أحمد' },
+      { name: 'phone_1', label_ar: 'موبايل 1', label_en: 'Phone 1', type: 'text', required: true, example: '0100 000 0000' },
+      { name: 'phone_2', label_ar: 'موبايل 2 / أرضي', label_en: 'Phone 2', type: 'text', required: false, example: '0233 000 000' },
+      { name: 'address', label_ar: 'العنوان', label_en: 'Address', type: 'text', required: false, example: '15 شارع الهرم، الجيزة — الدور الثاني' },
+      { name: 'hours', label_ar: 'مواعيد العمل', label_en: 'Working hours', type: 'text', required: false, example: 'السبت–الخميس: 5م – 10م' },
+      { name: 'note', label_ar: 'سطر إضافي', label_en: 'Extra line', type: 'text', required: false, example: 'الحجز المسبق بالتليفون' },
+      V.clinic_header,
+      V.doctor_signature,
+      V.disclaimer,
+    ],
+    layout_structure: {
+      header: ['الكارت: اسم العيادة أعلى الاسم', 'الاسم والتخصص في الوسط'],
+      body: ['بيانات التواصل: موبايل 1 و2، العنوان، مواعيد العمل', 'سطر إضافي اختياري'],
+      tables: [],
+      footer: ['شريط لون في الأعلى وحدود رقيقة حول الكارت'],
+    },
+    default_content: [
+      {
+        type: 'card',
+        name: '{{doctor_name}}',
+        specialty: '{{specialty}}',
+        clinic: '{{clinic_name}}',
+        lines: ['{{phone_1}}', '{{phone_2}}', '{{address}}', '{{hours}}', '{{note}}'],
+      },
+    ],
+  },
 ];
 
 /* ---------- Markdown ---------- */
