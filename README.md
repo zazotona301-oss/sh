@@ -41,3 +41,15 @@ cd android && gradle :app:assembleDebug
 ### ملاحظة أمنية
 
 الواجهة والـAPK بيتكلموا مع البروكسي على Cloudflare، فالمفتاح عمره ما بيوصل للجهاز.
+
+## القوالب الطبية وتطبيق العيادة
+
+- حزمة القوالب: `templates/medical/` (Markdown + فهرس) والنسخة البرمجية `public/templates/medical/templates.json`.
+  كل قالب فيه `template_id` و`category` و`title_ar/title_en` و`variables` بأنواعها و`layout_structure` و`default_content`،
+  مع `{{clinic_header}}` و`{{doctor_signature}}` و`{{disclaimer}}` كأماكن ترويسة وتوقيع وتنويه.
+- توليد القوالب من المصدر: `node scripts/build-medical-templates.mjs` (يكتب JSON و Markdown وأيضًا نسخة `src/data`).
+- في التطبيق: تبويب «العيادة» → «القوالب الطبية»: اختيار القالب، تعبئة المتغيرات، معاينة، طباعة/PDF، أو «املأ بالذكاء الاصطناعي»
+  من ملاحظات قصيرة (الموديل يرجّع قيم المتغيرات فقط، والتعبئة والطباعة برمجية دائمًا).
+- تسجيل المرضى: تبويب «العيادة» → «تسجيل المرضى». البيانات تتحفظ على Cloudflare KV (namespace `warakati-clinic-patients`)
+  عن طريق `/api/patients` في `public/_worker.js`، ومحمية برقم سري للعيادة (`CLINIC_PIN` كسر على مشروع Pages).
+  لا توجد قائمة عامة: أي قراءة أو كتابة بدون الرقم السري ترجع 401. لو الجهاز أوفلاين، التسجيل يتحفظ محليًا ويتزامن بعدين.

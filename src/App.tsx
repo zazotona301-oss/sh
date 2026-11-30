@@ -11,6 +11,7 @@ import ThemeSwitcher from '@/components/ThemeSwitcher';
 import ExportBar from '@/components/ExportBar';
 import SavedList from '@/components/SavedList';
 import SettingsDialog from '@/components/SettingsDialog';
+import ClinicView from '@/components/ClinicView';
 
 export default function App() {
   const [dark, setDark] = useLocalStorage<boolean>('wrq-dark', false);
@@ -28,6 +29,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [showSaved, setShowSaved] = useState(true);
+  const [section, setSection] = useLocalStorage<'tables' | 'clinic'>('wrq-section', 'tables');
 
   const isSaved = useMemo(
     () => !!doc && saved.some((d) => d.id === doc.id),
@@ -76,6 +78,24 @@ export default function App() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <div className="flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  onClick={() => setSection('tables')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                    section === 'tables' ? 'bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-300'
+                  }`}
+                >
+                  جداول
+                </button>
+                <button
+                  onClick={() => setSection('clinic')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                    section === 'clinic' ? 'bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-300'
+                  }`}
+                >
+                  العيادة
+                </button>
+              </div>
               <button
                 onClick={() => setDark(!dark)}
                 className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -95,6 +115,11 @@ export default function App() {
           </div>
         </header>
 
+        {section === 'clinic' ? (
+          <main className="mx-auto max-w-7xl px-4 py-6">
+            <ClinicView ai={ai} />
+          </main>
+        ) : (
         <main className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[320px_1fr_260px]">
           {/* لوحة التحكم */}
           <div className="space-y-4">
@@ -168,6 +193,7 @@ export default function App() {
             )}
           </div>
         </main>
+        )}
       </div>
 
       {showSettings && (
